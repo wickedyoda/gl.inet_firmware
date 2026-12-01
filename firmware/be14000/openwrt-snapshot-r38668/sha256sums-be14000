@@ -1,0 +1,6 @@
+c36b03a0354db9be3b4d96b3cf88969345657e7bdb83bd2607385f2daae7c712 *openwrt-mediatek-filogic-glinet_gl-be14000-bl31-uboot.fip
+1a531c2e5b8585ed8502b0f6df73dca985d4db0c7e0a38207012a70d28c4bfbb *openwrt-mediatek-filogic-glinet_gl-be14000-initramfs-kernel.bin
+f101e06379976d28d4c213ba7e81570668cdae7e11096cfc2927b9a6b64252ac *openwrt-mediatek-filogic-glinet_gl-be14000-preloader.bin
+c957cc5d505488e0c05a0a403ad20edd81cfbe7c1a650a186b83ead0d3c8b356 *openwrt-mediatek-filogic-glinet_gl-be14000-squashfs-factory.bin
+c947c2529161ce061397e0369be6d41d57e76a6f573c1bcd2ea34b9971bf55a3 *openwrt-mediatek-filogic-glinet_gl-be14000-squashfs-sysupgrade.bin
+f472e1a290cd9a88859da049c7c61c083fdc5a8cbf6264030bf54d873c879ed2 *packages/mipi-dbi-glinet-gl-be14000-2024.10.29~1cbd4013-r6.apk
