@@ -87,3 +87,81 @@ GHIDRA_JAVA_HOME=/opt/jdk25 /opt/ghidra/ghidra_12.2_PUBLIC/support/analyzeHeadle
   /tmp/ghproj proj -import gl_nas_sys -scriptPath /opt/ghidra-scripts \
   -postScript DecompByStrings.java -deleteProject
 ```
+## 3. Findings from the decompiled code
+
+### The cloud door, in source
+
+`gl-cloud` is itself a Lua 5.4 script (not an ELF), so it decompiled completely — 1,170 lines.
+Inbound handling:
+
+```lua
+local parse_mqtt_msg = function(data)
+  if data:sub(1, 2) ~= "GL" then return nil end
+  local mt = data:byte(3)
+  data = data:sub(7)
+  if mt == MSG_TYPE_PLAIN then return data end      -- plaintext accepted
+  if mt ~= MSG_TYPE_AES then return nil end
+  data, err = cloud.decrypt(data)
+  if not data then log.err("decrypt fail: " .. err) return nil end
+end
+```
+
+```lua
+publish = function(msg)
+  local payload = parse_mqtt_msg(msg.payload)
+  if not payload then log.err("invalid msg from:", msg.topic) return end
+  local valid, err_msg = pcall(cjson.decode, payload)
+  if not valid then return end
+  payload = cjson.decode(payload)
+  eco.run(handle_request, mqtt, msg, payload)       -- no sender check
+end
+```
+
+There is **no signature, HMAC, nonce, timestamp or owner check on inbound messages**. `get_sign()`
+exists, but it is used for outbound calls to the cloud API, not for validating commands.
+`handle_request` splits the topic on `/` and dispatches `attribute/set_request` straight into the
+registered `set_callback` functions. The only thing between the internet and a root-capable RPC is the
+broker's topic ACL — exactly what vdb-submit-1112985 broke.
+
+Downstream, `base.lua` forwards cloud commands into the local RPC socket:
+
+```lua
+local req = {method = "call", params = {"", module, method, data}}
+http.post("http://localhost/rpc", cjson.encode(req), {headers = {glinet = 1}})
+```
+
+### The NAS authentication, in source
+
+`gl_nas_sys` is the closed ELF in this path. Ghidra recovered the 4.9.2 auth function (`user.c:0x9cb`)
+and the 4.9.4 token manager (`token.c:0x1d1`):
+
+- **4.9.2** builds and runs a shell command to hash the password:
+  `snprintf(buf, 0x100, "openssl passwd -%d -salt '%s' '%s' > %s", algo, salt, password, "/tmp/gl_nas/pwd")`
+  then execs it and reads the result back — password material passing through a shell string.
+- **4.9.4** replaces that path with a token manager: `open("/dev/urandom")`, `read(fd, buf, 0x10)` —
+  **16 random bytes** — registered through `token manager add` and persisted. A login token can no
+  longer be predicted or enumerated from a timestamp.
+
+### AstroWarp, in source
+
+`astrowarp-src.diff` is the 4.9.2 → 4.9.4 security diff. The vulnerable sink in 4.9.2:
+
+```lua
+local iptable_rule = string.format(
+  "iptables -t nat -A %s -d %s -j DNAT --to-destination %s",
+  sdwan_ip_mapping_chain, virtualIp, ip)
+os.execute(iptable_rule)
+```
+
+`virtualIp` and `ip` come straight from `msg.data[i]` — the cloud message — straight into a shell
+string. 4.9.4 gates the handler with `virtual_ip_info_shell_risk(msg.data)` and the
+`has_shell_syntax` / `find_shell_control` validators, and applies the same check to `net_config`,
+`hosts_config`, `device_net_topology`, `global_ip_set`, `query_domain_ip`,
+`server_latency_detection` and `connection_info`.
+
+### Toolchain notes
+
+- `gl-cloud` could not be imported into Ghidra because it is Lua bytecode, not an ELF — it was
+  decompiled with the Lua toolchain instead.
+- Ghidra 12.2 requires **JDK 25** (`application.java.min=25`); Debian ships 21, so Temurin 25 is
+  installed at `/opt/jdk25` and passed via `GHIDRA_JAVA_HOME`.
