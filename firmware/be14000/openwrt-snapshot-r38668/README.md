@@ -76,3 +76,26 @@ bootloader-level recovery route exists but has not been tested here.
 Support is four weeks old — device support added 2026-11-03, panel UI 2026-11-14, both by
 John Crispin. It is a snapshot: package versions and ABI move daily, so pin `83fbea0d3a` for
 anything reproducible.
+## CVE posture (NVD CPE check, 2026-12-01)
+
+Same method as the other two builds: inventory from the apk database, one CPE query per component at
+the installed version, then reachability against the image's own daemons.
+
+| Component | Version | NVD matches | Notes |
+|---|---|---|---|
+| kernel | 6.18.64 | **13** published since 2026-09-01 (1× 8.8, rest ≤7.8) | upper bound: NVD ranges lag point releases |
+| busybox | 1.38.0 | 3 | all MEDIUM/LOW (CVE-2026-38754/38753/38755) |
+| dnsmasq | 2.93 | **0** | resolver on the WAN edge |
+| dropbear | 2026.94 | **0** | SSH server on 22 |
+| ppp | 2.5.5 | **0** | |
+| zlib-ng (ships `libz.so.1.3.1`) | 2.3.3 | **0** for zlib-ng; 2 hits if queried as zlib 1.3.1 | different codebase in compat mode — treated as unverified, not as a finding |
+| mbedTLS | 3.6.8 | not enumerated | only TLS stack present |
+
+Removed by construction, not patched: the OpenSSL families (38), wolfSSL (70) and strongSwan (11) that
+dominated the GL 4.9.1-clean assessment — none of those libraries exist here.
+
+Reachability: `dropbear` (22, password auth, no root password set) and `dnsmasq` (53) are the exposed
+daemons; `wan` zone input is REJECT and forward DROP, so nothing is internet-facing by default.
+
+Comparison of the same 90-day window: 5.4.281 (GL builds) = **43** kernel CVEs incl. two 9.8;
+6.18.64 (this build) = **13**, none above 8.8.
