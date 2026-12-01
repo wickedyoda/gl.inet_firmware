@@ -1,0 +1,553 @@
+PROGRAM: gl_nas_sys
+MARKERS: [Not find token, token persist write failed, token already exist, add token (load), /dev/urandom, Auth OK, set samba pwd, GL_NAS_USER_LOGIN, get pwd, name = %s, NAS_API_SET_USER_PWD]
+
+===== STRING 00473c50 : get pwd, name = %s
+
+
+===== STRING 00479e48 : GL_NAS_USER_LOGIN
+
+===== STRING 0047a4b8 : NAS_API_SET_USER_PWD
+
+===== STRING 0047b408 : /GL_NAS_USER_LOGIN
+
+===== STRING 0047fb20 : Not find token = %s
+
+
+----- FUNCTION FUN_004670a0 @004670a0  (refers to: Not find token = %s
+)
+
+long FUN_004670a0(long param_1,undefined8 param_2)
+
+{
+  long lVar1;
+  long lVar2;
+  int iVar3;
+  long *plVar4;
+  
+  lVar1 = *(long *)(param_1 + 8);
+  lVar2 = *(long *)(*(long *)(param_1 + 8) + 8);
+  while ((param_1 != lVar1 && (plVar4 = (long *)FUN_004442c0(lVar1), plVar4 != (long *)0x0))) {
+    iVar3 = FUN_0046f300(*plVar4 + 0x20,param_2);
+    if (iVar3 == 0) {
+      return *plVar4;
+    }
+    lVar1 = lVar2;
+    lVar2 = *(long *)(lVar2 + 8);
+  }
+  FUN_004255a0(2,"gl-nas-sys/token.c",0xb0,"Not find token = %s\n",param_2);
+  return 0;
+}
+
+
+
+===== STRING 0047fb90 : token already exist, token = %s
+
+
+----- FUNCTION FUN_00467280 @00467280  (refers to: token already exist, token = %s
+)
+
+void FUN_00467280(undefined8 param_1,char *param_2,undefined4 param_3,char *param_4)
+
+{
+  long lVar1;
+  undefined8 *__ptr;
+  char *__dest;
+  time_t tVar2;
+  undefined8 uVar3;
+  char acStack_108 [256];
+  long local_8;
+  
+  local_8 = __stack_chk_guard;
+  memset(acStack_108,0,0x100);
+  lVar1 = FUN_004670a0(param_1,param_2);
+  if (lVar1 == 0) {
+    uVar3 = 1;
+    __ptr = malloc(0x20);
+    if (__ptr != (undefined8 *)0x0) {
+      __dest = (char *)FUN_00467030();
+      if (__dest == (char *)0x0) {
+        free(__ptr);
+      }
+      else {
+        strncpy(__dest,param_4,0x1f);
+        strncpy(__dest + 0x20,param_2,0x7f);
+        *(undefined4 *)(__dest + 0xa8) = param_3;
+        tVar2 = time((time_t *)0x0);
+        *__ptr = __dest;
+        *(time_t *)(__dest + 0xa0) = tVar2;
+        FUN_004255a0(1,"gl-nas-sys/token.c",0x103,"add token = %s\n",param_2);
+        uVar3 = 0;
+        FUN_00444210(__ptr + 1,param_1,__ptr);
+        snprintf(acStack_108,0x100,"%s/%s","/tmp/gl_nas//token",__dest + 0x20);
+        FUN_0046de00(acStack_108,__dest,0xb0);
+      }
+    }
+  }
+  else {
+    uVar3 = 0;
+    FUN_004255a0(2,"gl-nas-sys/token.c",0xee,"token already exist, token = %s\n",param_2);
+  }
+  if (local_8 != __stack_chk_guard) {
+                    /* WARNING: Subroutine does not return */
+    __stack_chk_fail(uVar3);
+  }
+  return;
+}
+
+
+
+===== STRING 0047fe70 : ===> set samba pwd, name = %s, pwd = %s
+
+
+----- FUNCTION FUN_004689a0 @004689a0  (refers to: ===> set samba pwd, name = %s, pwd = %s
+)
+
+undefined8 FUN_004689a0(undefined8 param_1,undefined8 param_2)
+
+{
+  char local_208 [128];
+  undefined8 local_188;
+  undefined8 uStack_180;
+  undefined8 local_178;
+  undefined8 uStack_170;
+  undefined8 local_168;
+  undefined8 uStack_160;
+  undefined8 local_158;
+  undefined8 uStack_150;
+  undefined8 local_148;
+  undefined8 uStack_140;
+  undefined8 local_138;
+  undefined8 uStack_130;
+  undefined8 local_128;
+  undefined8 uStack_120;
+  undefined8 local_118;
+  undefined8 uStack_110;
+  char acStack_108 [256];
+  long local_8;
+  
+  local_8 = __stack_chk_guard;
+  memset(acStack_108,0,0x100);
+  local_138 = 0;
+  uStack_130 = 0;
+  local_128 = 0;
+  uStack_120 = 0;
+  local_118 = 0;
+  uStack_110 = 0;
+  local_208[0] = '\0';
+  local_208[1] = '\0';
+  local_208[2] = '\0';
+  local_208[3] = '\0';
+  local_208[4] = '\0';
+  local_208[5] = '\0';
+  local_208[6] = '\0';
+  local_208[7] = '\0';
+  local_208[8] = '\0';
+  local_208[9] = '\0';
+  local_208[10] = '\0';
+  local_208[0xb] = '\0';
+  local_208[0xc] = '\0';
+  local_208[0xd] = '\0';
+  local_208[0xe] = '\0';
+  local_208[0xf] = '\0';
+  local_208[0x10] = '\0';
+  local_208[0x11] = '\0';
+  local_208[0x12] = '\0';
+  local_208[0x13] = '\0';
+  local_208[0x14] = '\0';
+  local_208[0x15] = '\0';
+  local_208[0x16] = '\0';
+  local_208[0x17] = '\0';
+  local_208[0x18] = '\0';
+  local_208[0x19] = '\0';
+  local_208[0x1a] = '\0';
+  local_208[0x1b] = '\0';
+  local_208[0x1c] = '\0';
+  local_208[0x1d] = '\0';
+  local_208[0x1e] = '\0';
+  local_208[0x1f] = '\0';
+  local_208[0x20] = '\0';
+  local_208[0x21] = '\0';
+  local_208[0x22] = '\0';
+  local_208[0x23] = '\0';
+  local_208[0x24] = '\0';
+  local_208[0x25] = '\0';
+  local_208[0x26] = '\0';
+  local_208[0x27] = '\0';
+  local_208[0x28] = '\0';
+  local_208[0x29] = '\0';
+  local_208[0x2a] = '\0';
+  local_208[0x2b] = '\0';
+  local_208[0x2c] = '\0';
+  local_208[0x2d] = '\0';
+  local_208[0x2e] = '\0';
+  local_208[0x2f] = '\0';
+  local_208[0x30] = '\0';
+  local_208[0x31] = '\0';
+  local_208[0x32] = '\0';
+  local_208[0x33] = '\0';
+  local_208[0x34] = '\0';
+  local_208[0x35] = '\0';
+  local_208[0x36] = '\0';
+  local_208[0x37] = '\0';
+  local_208[0x38] = '\0';
+  local_208[0x39] = '\0';
+  local_208[0x3a] = '\0';
+  local_208[0x3b] = '\0';
+  local_208[0x3c] = '\0';
+  local_208[0x3d] = '\0';
+  local_208[0x3e] = '\0';
+  local_208[0x3f] = '\0';
+  local_208[0x40] = '\0';
+  local_208[0x41] = '\0';
+  local_208[0x42] = '\0';
+  local_208[0x43] = '\0';
+  local_208[0x44] = '\0';
+  local_208[0x45] = '\0';
+  local_208[0x46] = '\0';
+  local_208[0x47] = '\0';
+  local_208[0x48] = '\0';
+  local_208[0x49] = '\0';
+  local_208[0x4a] = '\0';
+  local_208[0x4b] = '\0';
+  local_208[0x4c] = '\0';
+  local_208[0x4d] = '\0';
+  local_208[0x4e] = '\0';
+  local_208[0x4f] = '\0';
+  local_208[0x50] = '\0';
+  local_208[0x51] = '\0';
+  local_208[0x52] = '\0';
+  local_208[0x53] = '\0';
+  local_208[0x54] = '\0';
+  local_208[0x55] = '\0';
+  local_208[0x56] = '\0';
+  local_208[0x57] = '\0';
+  local_208[0x58] = '\0';
+  local_208[0x59] = '\0';
+  local_208[0x5a] = '\0';
+  local_208[0x5b] = '\0';
+  local_208[0x5c] = '\0';
+  local_208[0x5d] = '\0';
+  local_208[0x5e] = '\0';
+  local_208[0x5f] = '\0';
+  local_208[0x60] = '\0';
+  local_208[0x61] = '\0';
+  local_208[0x62] = '\0';
+  local_208[99] = '\0';
+  local_208[100] = '\0';
+  local_208[0x65] = '\0';
+  local_208[0x66] = '\0';
+  local_208[0x67] = '\0';
+  local_208[0x68] = '\0';
+  local_208[0x69] = '\0';
+  local_208[0x6a] = '\0';
+  local_208[0x6b] = '\0';
+  local_208[0x6c] = '\0';
+  local_208[0x6d] = '\0';
+  local_208[0x6e] = '\0';
+  local_208[0x6f] = '\0';
+  local_208[0x70] = '\0';
+  local_208[0x71] = '\0';
+  local_208[0x72] = '\0';
+  local_208[0x73] = '\0';
+  local_208[0x74] = '\0';
+  local_208[0x75] = '\0';
+  local_208[0x76] = '\0';
+  local_208[0x77] = '\0';
+  local_208[0x78] = '\0';
+  local_208[0x79] = '\0';
+  local_208[0x7a] = '\0';
+  local_208[0x7b] = '\0';
+  local_208[0x7c] = '\0';
+  local_208[0x7d] = '\0';
+  local_208[0x7e] = '\0';
+  local_208[0x7f] = '\0';
+  local_188 = 0;
+  uStack_180 = 0;
+  local_178 = 0;
+  uStack_170 = 0;
+  local_168 = 0;
+  uStack_160 = 0;
+  local_158 = 0;
+  uStack_150 = 0;
+  local_148 = 0;
+  uStack_140 = 0;
+  FUN_004255a0(1,"gl-nas-sys/user.c",0x213,"===> set samba pwd, name = %s, pwd = %s\n",param_1,
+               param_2);
+  FUN_00468040(param_1,local_208,0x80);
+  FUN_00468040(param_2,&local_188,0x80);
+  snprintf(acStack_108,0x100,"echo -e \'%s\n%s\n\' | smbpasswd -a -s \'%s\'",(char *)&local_188,
+           (char *)&local_188,local_208);
+  FUN_0046dac0(acStack_108,1,"gl-nas-sys/user.c",0x21a);
+  if (local_8 != __stack_chk_guard) {
+                    /* WARNING: Subroutine does not return */
+    __stack_chk_fail();
+  }
+  return 0;
+}
+
+
+
+===== STRING 004801b0 : === Auth OK, user = %s, pwd = %s ===
+
+
+----- FUNCTION FUN_0046a7e0 @0046a7e0  (refers to: === Auth OK, user = %s, pwd = %s ===
+)
+
+void FUN_0046a7e0(long param_1,long param_2)
+
+{
+  int iVar1;
+  size_t __n;
+  undefined4 uVar2;
+  char local_248 [32];
+  undefined8 local_228;
+  undefined8 uStack_220;
+  undefined8 local_218;
+  undefined8 uStack_210;
+  char local_208 [128];
+  undefined8 local_188;
+  undefined8 uStack_180;
+  undefined8 local_178;
+  undefined8 uStack_170;
+  undefined8 local_168;
+  undefined8 uStack_160;
+  undefined8 local_158;
+  undefined8 uStack_150;
+  undefined8 local_148;
+  undefined8 uStack_140;
+  undefined8 local_138;
+  undefined8 uStack_130;
+  undefined8 local_128;
+  undefined8 uStack_120;
+  undefined8 local_118;
+  undefined8 uStack_110;
+  char acStack_108 [256];
+  long local_8;
+  
+  local_8 = __stack_chk_guard;
+  local_248[0] = '\0';
+  local_248[1] = '\0';
+  local_248[2] = '\0';
+  local_248[3] = '\0';
+  local_248[4] = '\0';
+  local_248[5] = '\0';
+  local_248[6] = '\0';
+  local_248[7] = '\0';
+  local_248[8] = '\0';
+  local_248[9] = '\0';
+  local_248[10] = '\0';
+  local_248[0xb] = '\0';
+  local_248[0xc] = '\0';
+  local_248[0xd] = '\0';
+  local_248[0xe] = '\0';
+  local_248[0xf] = '\0';
+  local_248[0x10] = '\0';
+  local_248[0x11] = '\0';
+  local_248[0x12] = '\0';
+  local_248[0x13] = '\0';
+  local_248[0x14] = '\0';
+  local_248[0x15] = '\0';
+  local_248[0x16] = '\0';
+  local_248[0x17] = '\0';
+  local_248[0x18] = '\0';
+  local_248[0x19] = '\0';
+  local_248[0x1a] = '\0';
+  local_248[0x1b] = '\0';
+  local_248[0x1c] = '\0';
+  local_248[0x1d] = '\0';
+  local_248[0x1e] = '\0';
+  local_248[0x1f] = '\0';
+  local_228 = 0;
+  uStack_220 = 0;
+  local_218 = 0;
+  uStack_210 = 0;
+  local_208[0] = '\0';
+  local_208[1] = '\0';
+  local_208[2] = '\0';
+  local_208[3] = '\0';
+  local_208[4] = '\0';
+  local_208[5] = '\0';
+  local_208[6] = '\0';
+  local_208[7] = '\0';
+  local_208[8] = '\0';
+  local_208[9] = '\0';
+  local_208[10] = '\0';
+  local_208[0xb] = '\0';
+  local_208[0xc] = '\0';
+  local_208[0xd] = '\0';
+  local_208[0xe] = '\0';
+  local_208[0xf] = '\0';
+  local_208[0x10] = '\0';
+  local_208[0x11] = '\0';
+  local_208[0x12] = '\0';
+  local_208[0x13] = '\0';
+  local_208[0x14] = '\0';
+  local_208[0x15] = '\0';
+  local_208[0x16] = '\0';
+  local_208[0x17] = '\0';
+  local_208[0x18] = '\0';
+  local_208[0x19] = '\0';
+  local_208[0x1a] = '\0';
+  local_208[0x1b] = '\0';
+  local_208[0x1c] = '\0';
+  local_208[0x1d] = '\0';
+  local_208[0x1e] = '\0';
+  local_208[0x1f] = '\0';
+  local_208[0x20] = '\0';
+  local_208[0x21] = '\0';
+  local_208[0x22] = '\0';
+  local_208[0x23] = '\0';
+  local_208[0x24] = '\0';
+  local_208[0x25] = '\0';
+  local_208[0x26] = '\0';
+  local_208[0x27] = '\0';
+  local_208[0x28] = '\0';
+  local_208[0x29] = '\0';
+  local_208[0x2a] = '\0';
+  local_208[0x2b] = '\0';
+  local_208[0x2c] = '\0';
+  local_208[0x2d] = '\0';
+  local_208[0x2e] = '\0';
+  local_208[0x2f] = '\0';
+  local_208[0x30] = '\0';
+  local_208[0x31] = '\0';
+  local_208[0x32] = '\0';
+  local_208[0x33] = '\0';
+  local_208[0x34] = '\0';
+  local_208[0x35] = '\0';
+  local_208[0x36] = '\0';
+  local_208[0x37] = '\0';
+  local_208[0x38] = '\0';
+  local_208[0x39] = '\0';
+  local_208[0x3a] = '\0';
+  local_208[0x3b] = '\0';
+  local_208[0x3c] = '\0';
+  local_208[0x3d] = '\0';
+  local_208[0x3e] = '\0';
+  local_208[0x3f] = '\0';
+  local_208[0x40] = '\0';
+  local_208[0x41] = '\0';
+  local_208[0x42] = '\0';
+  local_208[0x43] = '\0';
+  local_208[0x44] = '\0';
+  local_208[0x45] = '\0';
+  local_208[0x46] = '\0';
+  local_208[0x47] = '\0';
+  local_208[0x48] = '\0';
+  local_208[0x49] = '\0';
+  local_208[0x4a] = '\0';
+  local_208[0x4b] = '\0';
+  local_208[0x4c] = '\0';
+  local_208[0x4d] = '\0';
+  local_208[0x4e] = '\0';
+  local_208[0x4f] = '\0';
+  local_208[0x50] = '\0';
+  local_208[0x51] = '\0';
+  local_208[0x52] = '\0';
+  local_208[0x53] = '\0';
+  local_208[0x54] = '\0';
+  local_208[0x55] = '\0';
+  local_208[0x56] = '\0';
+  local_208[0x57] = '\0';
+  local_208[0x58] = '\0';
+  local_208[0x59] = '\0';
+  local_208[0x5a] = '\0';
+  local_208[0x5b] = '\0';
+  local_208[0x5c] = '\0';
+  local_208[0x5d] = '\0';
+  local_208[0x5e] = '\0';
+  local_208[0x5f] = '\0';
+  local_208[0x60] = '\0';
+  local_208[0x61] = '\0';
+  local_208[0x62] = '\0';
+  local_208[99] = '\0';
+  local_208[100] = '\0';
+  local_208[0x65] = '\0';
+  local_208[0x66] = '\0';
+  local_208[0x67] = '\0';
+  local_208[0x68] = '\0';
+  local_208[0x69] = '\0';
+  local_208[0x6a] = '\0';
+  local_208[0x6b] = '\0';
+  local_208[0x6c] = '\0';
+  local_208[0x6d] = '\0';
+  local_208[0x6e] = '\0';
+  local_208[0x6f] = '\0';
+  local_208[0x70] = '\0';
+  local_208[0x71] = '\0';
+  local_208[0x72] = '\0';
+  local_208[0x73] = '\0';
+  local_208[0x74] = '\0';
+  local_208[0x75] = '\0';
+  local_208[0x76] = '\0';
+  local_208[0x77] = '\0';
+  local_208[0x78] = '\0';
+  local_208[0x79] = '\0';
+  local_208[0x7a] = '\0';
+  local_208[0x7b] = '\0';
+  local_208[0x7c] = '\0';
+  local_208[0x7d] = '\0';
+  local_208[0x7e] = '\0';
+  local_208[0x7f] = '\0';
+  memset(acStack_108,0,0x100);
+  local_188 = 0;
+  uStack_180 = 0;
+  local_178 = 0;
+  uStack_170 = 0;
+  local_168 = 0;
+  uStack_160 = 0;
+  local_158 = 0;
+  uStack_150 = 0;
+  local_148 = 0;
+  uStack_140 = 0;
+  local_138 = 0;
+  uStack_130 = 0;
+  local_128 = 0;
+  uStack_120 = 0;
+  local_118 = 0;
+  uStack_110 = 0;
+  if (param_1 == 0 || param_2 == 0) {
+    uVar2 = 1;
+    FUN_004255a0(3,"gl-nas-sys/user.c",0x9cb,"ERR!\n");
+  }
+  else {
+    iVar1 = FUN_0046a6b0(param_1,local_248,&local_228,local_208);
+    if (iVar1 == 0) {
+      FUN_0046e590("/tmp/gl_nas/pwd");
+      FUN_00468040(param_2,&local_188,0x80);
+      iVar1 = atoi(local_248);
+      snprintf(acStack_108,0x100,"openssl passwd -%d -salt \'%s\' \'%s\' > %s",iVar1,
+               (char *)&local_228,(char *)&local_188,"/tmp/gl_nas/pwd");
+      FUN_0046dac0(acStack_108,1,"gl-nas-sys/user.c",0x9da);
+      memset(acStack_108,0,0x100);
+      FUN_0046e410("/tmp/gl_nas/pwd",acStack_108,0x100);
+      FUN_004255a0(1,"gl-nas-sys/user.c",0x9e1,"buf = %s\n",acStack_108);
+      FUN_004255a0(1,"gl-nas-sys/user.c",0x9e2,"md5 = %s\n",local_208);
+      __n = strlen(local_208);
+      iVar1 = strncmp(acStack_108,local_208,__n);
+      if (iVar1 == 0) {
+        FUN_004255a0(1,"gl-nas-sys/user.c",0x9ec,"=== Auth OK, user = %s, pwd = %s ===\n",param_1,
+                     param_2);
+        uVar2 = 0;
+      }
+      else {
+        uVar2 = 1;
+        FUN_004255a0(3,"gl-nas-sys/user.c",0x9e6,"auth err\n");
+      }
+    }
+    else {
+      uVar2 = 1;
+      FUN_004255a0(3,"gl-nas-sys/user.c",0x9d0,"ERR!\n");
+    }
+  }
+  if (local_8 != __stack_chk_guard) {
+                    /* WARNING: Subroutine does not return */
+    __stack_chk_fail(uVar2);
+  }
+  return;
+}
+
+
+
+
+MARKER STRINGS MATCHED: 8   FUNCTIONS DUMPED: 4

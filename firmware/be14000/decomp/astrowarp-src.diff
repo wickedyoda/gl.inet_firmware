@@ -1,0 +1,524 @@
+--- decomp/src-4.9.2/astrowarp.lua	2026-12-01 23:04:41.842536179 +0000
++++ decomp/src-4.9.4/astrowarp.lua	2026-12-01 23:04:43.502570424 +0000
+@@ -36,6 +36,123 @@
+ local sdwan_ip_mapping_snat_chain = "SDWAN_IP_MAPPING_SNAT"
+ local default_lanmark = "0x4"
+ local sdwan_ip_mapping_mark_comment = "SDWAN_IP_MAPPING_MARK"
++local shell_syntax_chars = {[";"] = true,
++                            ["&"] = true,
++                            ["|"] = true,
++                            ["$"] = true,
++                            ["`"] = true,
++                            ["<"] = true,
++                            [">"] = true,
++                            ["("] = true,
++                            [")"] = true,
++                            ["{"] = true,
++                            ["}"] = true,
++                            ["["] = true,
++                            ["]"] = true,
++                            ["\\"] = true,
++                            ["'"] = true,
++                            ["\""] = true,
++                            ["#"] = true,
++                            ["*"] = true,
++                            ["?"] = true,
++                            ["~"] = true,
++                            ["!"] = true}
++local has_shell_syntax = function(value)
++  if type(value) == "number" then
++    value = tostring(value)
++  end
++  if type(value) ~= "string" then
++    return value ~= nil
++  end
++  for i = 1, #value do
++    local byte = value:byte(i)
++    local char = value:sub(i, i)
++    if byte <= 32 or byte == 127 or shell_syntax_chars[char] then
++      return true
++    end
++  end
++  return false
++end
++local shell_control_chars = {[";"] = true,
++                             ["&"] = true,
++                             ["|"] = true,
++                             ["$"] = true,
++                             ["`"] = true,
++                             ["<"] = true,
++                             [">"] = true,
++                             ["("] = true,
++                             [")"] = true,
++                             ["{"] = true,
++                             ["}"] = true,
++                             ["\\"] = true,
++                             ["'"] = true,
++                             ["\""] = true}
++local has_shell_control = function(value, allow_space)
++  if type(value) == "number" then
++    value = tostring(value)
++  end
++  if type(value) ~= "string" then
++    return value ~= nil and type(value) ~= "boolean"
++  end
++  for i = 1, #value do
++    local byte = value:byte(i)
++    local char = value:sub(i, i)
++    if (byte < 32) or (byte == 127) or (char ~= " ") or not allow_space or shell_control_chars[char] then
++      return true
++    end
++  end
++  return false
++end
++local function find_shell_control(value, path, allow_space)
++  local value_type = type(value)
++  if value_type == "string" or value_type == "number" then
++    local value_allow_space = allow_space
++    if type(allow_space) == "function" then
++      value_allow_space = allow_space(path)
++    end
++    if has_shell_control(value, value_allow_space) then
++      return path
++    end
++    return nil
++  end
++  if value_type == "boolean" or value == nil then
++    return nil
++  end
++  if value_type ~= "table" then
++    return path
++  end
++  for key, item in pairs(value) do
++    local item_path = string.format("%s[%s]", path or "data", tostring(key))
++    local risk_path = find_shell_control(item, item_path, allow_space)
++    if risk_path then
++      return risk_path
++    end
++  end
++  return nil
++end
++local virtual_ip_info_shell_risk = function(data)
++  if type(data) ~= "table" then
++    return "data"
++  end
++  for i = 1, #data do
++    local entry = data[i]
++    if type(entry) ~= "table" then
++      return string.format("data[%d]", i)
++    end
++    for _, field in ipairs({"ip", "virtualIp", "mac"}) do
++      if has_shell_syntax(entry[field]) then
++        return string.format("data[%d].%s", i, field)
++      end
++    end
++  end
++end
++local shell_arg = function(value)
++  value = tostring(value)
++  if value:match("^[%w_%.:/+%-]+$") then
++    return value
++  end
++  return "'" .. value:gsub("'", "'\\''") .. "'"
++end
+ local get_client_data_by_socket = function(cmd)
+   local sock, _ = socket.connect_unix("/tmp/gl_clients.sock")
+   if not sock then
+@@ -70,6 +187,30 @@
+   end
+   p:wait()
+ end
++local delete_iptables_rule_from_output = function(output, comment)
++  if type(output) ~= "string" then
++    return false
++  end
++  for line in output:gmatch("[^\r\n]+") do
++    local args = {}
++    for token in line:gmatch("%S+") do
++      args[#args + 1] = token
++    end
++    if args[1] == "-A" then
++      for i = 2, #args - 1 do
++        local value = args[i + 1]
++        value = value:gsub("^\"(.*)\"$", "%1")
++        value = value:gsub("^'(.*)'$", "%1")
++        if args[i] == "--comment" and value == comment then
++          args[1] = "-D"
++          sys_exec_wait_safe("iptables", "-t", "mangle", table.unpack(args))
++          return true
++        end
++      end
++    end
++  end
++  return false
++end
+ local get_pid = function(progarm)
+   local ret = sys.sh("pgrep " .. progarm)
+   return tonumber(ret:match("%d+")) or -1
+@@ -303,128 +444,17 @@
+     log.info("No aggregation and the device is not connected to the device", cjson.encode(msg))
+     return ERROR_CODE_INVALID_PARAMETER
+   end
+-  local node
+-  local type = msg.data.type
+-  local dns = msg.data.dns or ""
+-  local useExit = msg.data.useExit
+-  local enableP2p = msg.data.enableP2p or false
+-  if not type then
+-    return ERROR_CODE_INVALID_PARAMETER
+-  end
+-  local tcpTun, udpTun
+-  local awgParams = {}
+-  local users = {}
+-  local tmp_arr = {}
+-  local mptun_cache
+-  if file.access("/etc/mptun/mpnet.json") then
+-    mptun_cache = cjson_decode_safe(file.readfile("/etc/mptun/mpnet.json"))
+-  end
+-  if msg.data.tcpTun then
+-    tmp_arr.key = msg.data.tcpTun.users[1].key
+-    users[#users + 1] = tmp_arr
+-    t13 = {address = msg.data.tcpTun.address,
+-             port = msg.data.tcpTun.port,
+-             users = users}
+-    tcpTun = t13
+-  end
+-  if not msg.data.udpTun or not msg.data.udpTun.tunInterface then
+-    log.err("The udpTun parameter is lost")
+-    return ERROR_CODE_INVALID_PARAMETER
+-  end
+-  udpTun = {interface = {address = msg.data.udpTun.tunInterface.address, privateKey = msg.data.udpTun.tunInterface.privateKey, allowedSrc = msg.data.udpTun.tunInterface.allowedSrc, listenPort = msg.data.udpTun.tunInterface.listenPort, exitNode = msg.data.udpTun.tunInterface.exitNode}, peers = msg.data.udpTun.peers, clients = msg.data.udpTun.clients}
+-  if msg.data.udpTun.tunInterface.JC then
+-    awgParams.JC = msg.data.udpTun.tunInterface.JC
+-  end
+-  if msg.data.udpTun.tunInterface.Jmin then
+-    awgParams.Jmin = msg.data.udpTun.tunInterface.Jmin
+-  end
+-  if msg.data.udpTun.tunInterface.Jmax then
+-    awgParams.Jmax = msg.data.udpTun.tunInterface.Jmax
+-  end
+-  if msg.data.udpTun.tunInterface.S1 then
+-    awgParams.S1 = msg.data.udpTun.tunInterface.S1
+-  end
+-  if msg.data.udpTun.tunInterface.S2 then
+-    awgParams.S2 = msg.data.udpTun.tunInterface.S2
+-  end
+-  if msg.data.udpTun.tunInterface.H1 then
+-    awgParams.H1 = msg.data.udpTun.tunInterface.H1
+-  end
+-  if msg.data.udpTun.tunInterface.H2 then
+-    awgParams.H2 = msg.data.udpTun.tunInterface.H2
+-  end
+-  if msg.data.udpTun.tunInterface.H3 then
+-    awgParams.H3 = msg.data.udpTun.tunInterface.H3
+-  end
+-  if msg.data.udpTun.tunInterface.H4 then
+-    awgParams.H4 = msg.data.udpTun.tunInterface.H4
+-  end
+-  if next(awgParams) ~= nil then
+-    udpTun.awgParams = awgParams
+-  end
+-  local c = uci.cursor()
+-  local service_mode = c:get("mptun", "global", "service_mode") or ""
+-  if service_mode == nil or service_mode == "" then
+-    utils.call_rpc("mptun", "get_IPRB_status")
+-    c:load("mptun")
+-    service_mode = service_mode == "" or c:get("mptun", "global", "service_mode") or ""
+-  end
+-  local identity = c:get("mptun", "IPRB", "identity") or ""
+-  if useExit and dns ~= "" and service_mode ~= "IPRB" or identity ~= "primary" then
+-    c:set("mptun", "global", "use_exit", 1 or 0)
+-    if not msg.data.tcpTun then
+-      c:set("mptun", "global", "dns", dns)
+-    else
+-      c:delete("mptun", "global", "dns")
+-    end
+-  else
+-    c:set("mptun", "global", "use_exit", 0)
+-    c:delete("mptun", "global", "dns")
+-  end
+-  c:commit("mptun")
+-  file.sync()
+-  local t16 = {}
+-  local t17 = {}
+-  t17.type = type
+-  t17.tcpTun = tcpTun
+-  t17.udpTun = udpTun
+-  t17.dns = dns
+-  t17.useExit = useExit
+-  t17.enableP2p = enableP2p
+-  t16.data = t17
+-  node = t16
+-  condition_check_resp = utils.call_rpc("mptun", "is_meet_startup_conditions")
+-  if condition_check_resp ~= nil and condition_check_resp.err_code ~= nil and tonumber(condition_check_resp.err_code) ~= nil and tonumber(condition_check_resp.err_code) < 0 then
+-    if service_mode == "IPRB" then
+-      if identity == "primary" then
+-        utils.call_rpc("mptun", "pause_service")
+-      elseif identity == "secondary" then
+-        utils.call_rpc("mptun", "pause_connect")
+-      end
+-    end
+-    return
+-  end
+-  file.writefile("/etc/mptun/mpnet.json", cjson.encode(node.data))
+-  local need_parse = need_parse_domain(udpTun.peers)
+-  if need_parse == 1 then
+-    request_parse_domain(value.id)
+-  end
+-  if service_mode == "IPRB" or tcptun_is_change(mptun_cache, node.data) or udptun_is_change(mptun_cache, node.data) then
+-    start_sdwan()
+-  end
+-  local pid = get_pid("gl-p2p-daemon")
+-  if enableP2p then
+-    local option = ""
+-    if service_mode == "IPRB" then
+-      option = option .. "--amneziawg"
+-    end
+-    local cmd = "/usr/bin/gl-p2p-daemon " .. option .. "|logger -t gl-p2p-daemon &"
+-    if pid == -1 and file.access("/usr/bin/gl-p2p-daemon") then
+-      os.execute(cmd)
++  local shell_risk_path = find_shell_control(msg.data, "data", function(path)
++    return path:match("%[allowedIps%]$") ~= nil
++  end)
++  if not shell_risk_path then
++    local type = msg.data.dns or ""
++    if has_shell_control(type, false) then
+     end
+-  elseif pid ~= -1 then
+-    os.execute("kill " .. pid .. " 2>/dev/null")
+   end
++  local dns = shell_risk_path or "data[dns]"
++  log.err("Reject net_config shell syntax at: ", dns)
++  return ERROR_CODE_INVALID_PARAMETER
+ end,
+                         stop_sdwan_net = function(value)
+   if not value or not value.astrowarp.stop_sdwan_net then
+@@ -474,6 +504,11 @@
+   if not msg.data or (#msg.data == 0) then
+     log.err("no about access host info.")
+   end
++  local shell_risk_path = find_shell_control(msg.data, "data", false)
++  if shell_risk_path then
++    log.err("Reject hosts_config shell syntax at: ", shell_risk_path)
++    return ERROR_CODE_INVALID_PARAMETER
++  end
+   local append = false
+   for i = 1, #msg.data do
+     local ip = msg.data[i].ip
+@@ -490,6 +525,11 @@
+   if not msg.data or (type(msg.data) ~= "table") then
+     return ERROR_CODE_INVALID_PARAMETER
+   end
++  local shell_risk_path = find_shell_control(msg.data, "data", false)
++  if shell_risk_path then
++    log.err("Reject server_latency_detection shell syntax at: ", shell_risk_path)
++    return ERROR_CODE_INVALID_PARAMETER
++  end
+   if file.access("/tmp/astrowarp_server_list") then
+     os.remove("/tmp/astrowarp_server_list")
+   end
+@@ -514,6 +554,11 @@
+   if not msg.data then
+     return ERROR_CODE_INVALID_PARAMETER
+   end
++  local shell_risk_path = find_shell_control(msg.data, "data", true)
++  if shell_risk_path then
++    log.err("Reject device_net_topology shell syntax at: ", shell_risk_path)
++    return ERROR_CODE_INVALID_PARAMETER
++  end
+   local name = msg.data.name
+   local edgeType = msg.data.edgeType
+   local networkName = msg.data.networkName
+@@ -551,6 +596,11 @@
+   if not msg.data then
+     return ERROR_CODE_INVALID_PARAMETER
+   end
++  local shell_risk_path = find_shell_control(msg.data, "data", false)
++  if shell_risk_path then
++    log.err("Reject global_ip_set shell syntax at: ", shell_risk_path)
++    return ERROR_CODE_INVALID_PARAMETER
++  end
+   file.writefile("/etc/mptun/policy.json", cjson.encode(msg.data))
+ end,
+                         query_domain_ip = function(value)
+@@ -562,6 +612,11 @@
+     log.err("err data:" .. cjson.encode(msg))
+     return ERROR_CODE_INVALID_PARAMETER
+   end
++  local shell_risk_path = find_shell_control(msg.data, "data", false)
++  if shell_risk_path then
++    log.err("Reject query_domain_ip shell syntax at: ", shell_risk_path)
++    return ERROR_CODE_INVALID_PARAMETER
++  end
+   local append = false
+   for i = 1, #msg.data do
+     local domain = msg.data[i].domain
+@@ -581,6 +636,20 @@
+     log.info("The connection_info no found: ", cjson.encode(msg))
+     return ERROR_CODE_INVALID_PARAMETER
+   end
++  local shell_risk_path = find_shell_control(msg.data, "data", function(path)
++    return path:match("%[allowedIps%]$") ~= nil
++  end)
++  if not shell_risk_path and (type(msg.data.connection) == "table") then
++    for i, connection in ipairs(msg.data.connection) do
++      if type(connection) == "table" and has_shell_syntax(connection.target) then
++        shell_risk_path = string.format("data.connection[%d].target", i)
++      end
++    end
++  end
++  if shell_risk_path then
++    log.err("Reject connection_info shell syntax at: ", shell_risk_path)
++    return ERROR_CODE_INVALID_PARAMETER
++  end
+   local data = cjson.encode(msg.data)
+   file.writefile(connection_info_path, data)
+ end,
+@@ -593,6 +662,11 @@
+     log.info("The virtual_ip_info no found: ", cjson.encode(msg))
+     return
+   end
++  local shell_risk_path = virtual_ip_info_shell_risk(msg.data)
++  if shell_risk_path then
++    log.err("Reject virtual_ip_info shell syntax at: ", shell_risk_path)
++    return ERROR_CODE_INVALID_PARAMETER
++  end
+   log.debug(cjson.encode(msg))
+   local output
+   local clients = file.access(sdwan_scan_ip_mac_info) and file.readfile(sdwan_scan_ip_mac_info)
+@@ -602,8 +676,8 @@
+       local ip_mac_list = parse_arp_scan_output(output)
+       for _, entry in ipairs(ip_mac_list) do
+         if entry.ip ~= "0.0.0.0" and entry.ip ~= "" then
+-          t13 = {ip = entry.ip, mac = entry.mac:lower():gsub(":", ""), accessMode = "wan", hostname = "", online = "online"}
+-          table.insert(clients, t13)
++          t14 = {ip = entry.ip, mac = entry.mac:lower():gsub(":", ""), accessMode = "wan", hostname = "", online = "online"}
++          table.insert(clients, t14)
+         end
+       end
+     end
+@@ -612,13 +686,13 @@
+   do
+     for c_mac, info in pairs((r.clients or {})) do
+       if info.ip ~= "0.0.0.0" and info.ip ~= "" then
+-        local t13 = {}
+-        t13.ip = info.ip
+-        t13.mac = c_mac:lower():gsub(":", "")
+-        t13.accessMode = "lan"
+-        t13.hostname = info.name
+-        t13.online = info.online and "online" or "offline"
+-        table.insert(clients, t13)
++        local t14 = {}
++        t14.ip = info.ip
++        t14.mac = c_mac:lower():gsub(":", "")
++        t14.accessMode = "lan"
++        t14.hostname = info.name
++        t14.online = info.online and "online" or "offline"
++        table.insert(clients, t14)
+       end
+     end
+     local parents = {"PREROUTING", "OUTPUT"}
+@@ -643,16 +717,13 @@
+       if result:find(lanmark) then
+         log.debug("Matching line: " .. result)
+       else
+-        local delete_rule = result:gsub("^-A", "-D")
+-        local iptables_delete_command = "iptables -t mangle " .. delete_rule
+-        os.execute(iptables_delete_command)
+-        os.execute(string.format("iptables -t mangle -I FORWARD -i br-lan -o br-lan -j MARK --set-xmark %s -m comment --comment \"%s\"", mark_value, sdwan_ip_mapping_mark_comment))
++        delete_iptables_rule_from_output(result, sdwan_ip_mapping_mark_comment)
++        sys_exec_wait_safe("iptables", "-t", "mangle", "-I", "FORWARD", "-i", "br-lan", "-o", "br-lan", "-j", "MARK", "--set-xmark", mark_value, "-m", "comment", "--comment", sdwan_ip_mapping_mark_comment)
+       end
+     else
+-      os.execute(string.format("iptables -t mangle -I FORWARD -i br-lan -o br-lan -j MARK --set-xmark %s -m comment --comment \"%s\"", mark_value, sdwan_ip_mapping_mark_comment))
++      sys_exec_wait_safe("iptables", "-t", "mangle", "-I", "FORWARD", "-i", "br-lan", "-o", "br-lan", "-j", "MARK", "--set-xmark", mark_value, "-m", "comment", "--comment", sdwan_ip_mapping_mark_comment)
+     end
+-    local lan_cmd = string.format("iptables -t %s -A %s -m mark --mark %s -o br-lan -j MASQUERADE", table_nat, sdwan_ip_mapping_snat_chain, mark_value)
+-    os.execute(lan_cmd)
++    sys_exec_wait_safe("iptables", "-t", table_nat, "-A", sdwan_ip_mapping_snat_chain, "-m", "mark", "--mark", mark_value, "-o", "br-lan", "-j", "MASQUERADE")
+     local lines = {}
+     for i = 1, #msg.data do
+       local mac = msg.data[i].mac
+@@ -663,7 +734,7 @@
+           log.err("virtual_ip_info message error: ", cjson.encode(msg))
+         end
+         log.debug("Manually add ip: " .. ip, "virtualIp: " .. virtualIp)
+-        local iptable_rule = string.format("iptables -t nat -A %s -d %s -j DNAT --to-destination %s", sdwan_ip_mapping_chain, virtualIp, ip)
++        local iptable_rule = string.format("iptables -t nat -A %s -d %s -j DNAT --to-destination %s", sdwan_ip_mapping_chain, shell_arg(virtualIp), shell_arg(ip))
+         os.execute(iptable_rule)
+       else
+         if virtualIp then
+@@ -671,7 +742,7 @@
+           local client = find_client_by_mac(clients, mac)
+           if client then
+             log.debug("mac: " .. mac .. ", virtualIp: " .. virtualIp .. ", realIp: " .. client.ip)
+-            local iptable_rule = string.format("iptables -t nat -A %s -d %s -j DNAT --to-destination %s", sdwan_ip_mapping_chain, virtualIp, client.ip)
++            local iptable_rule = string.format("iptables -t nat -A %s -d %s -j DNAT --to-destination %s", sdwan_ip_mapping_chain, shell_arg(virtualIp), shell_arg(client.ip))
+             os.execute(iptable_rule)
+           end
+           local mapping_info = {mac = mac,
+@@ -695,7 +766,7 @@
+   file.writefile("/etc/mptun/mp_token", cjson.encode(msg.data))
+ end}
+ local ping_host = function(host)
+-  local command = string.format("ping -I mptun0 -c 1 -W 2 %s 2>/dev/null", host)
++  local command = string.format("ping -I mptun0 -c 1 -W 2 %s 2>/dev/null", shell_arg(host))
+   local result = sys.sh(command)
+   if result and result:match("1 packets received") then
+     return true
+@@ -1088,8 +1159,9 @@
+   local mappings = {}
+   for line in io.lines(sdwan_ip_mapping_info) do
+     if line and line ~= "" then
++      local data = cjson.decode
+       local success, data = pcall(cjson.decode, line)
+-      if success then
++      if success and (type(data) == "table") and not has_shell_syntax(data.mac) and not has_shell_syntax(data.virtualIp) then
+         table.insert(mappings, data)
+       else
+         log.err("Failed to parse JSON:", line)
+@@ -1099,7 +1171,10 @@
+   return mappings
+ end
+ local get_iptables_nat_rule = function(ip)
+-  local cmd = "iptables -w 5 -t " .. table_nat .. " -S " .. sdwan_ip_mapping_chain .. " | grep" .. " " .. ip .. " 2>/dev/null"
++  if has_shell_syntax(ip) then
++    return nil
++  end
++  local cmd = "iptables -w 5 -t " .. table_nat .. " -S " .. sdwan_ip_mapping_chain .. " | grep -F -- " .. shell_arg(ip) .. " 2>/dev/null"
+   log.debug(cmd)
+   local result = sys.sh(cmd)
+   log.debug("result=", result)
+@@ -1145,18 +1220,22 @@
+       for _, mapping in ipairs(mappings) do
+         for _, client in ipairs(clients) do
+           if mapping.mac == client.mac and mapping.virtualIp then
+-            local rule_output = get_iptables_nat_rule(mapping.virtualIp)
+-            local address = parse_first_nat_rule(rule_output)
+-            if address then
+-              if address ~= client.ip then
+-                local del_rule = string.format("iptables -t nat -D %s -d %s -j DNAT --to-destination %s", sdwan_ip_mapping_chain, mapping.virtualIp, address)
+-                os.execute(del_rule)
+-                local add_rule = string.format("iptables -t nat -A %s -d %s -j DNAT --to-destination %s", sdwan_ip_mapping_chain, mapping.virtualIp, client.ip)
++            if has_shell_syntax(client.ip) then
++              log.err("Skip virtual IP mapping with shell syntax in client IP")
++            else
++              local rule_output = get_iptables_nat_rule(mapping.virtualIp)
++              local address = parse_first_nat_rule(rule_output)
++              if address then
++                if address ~= client.ip then
++                  local del_rule = string.format("iptables -t nat -D %s -d %s -j DNAT --to-destination %s", sdwan_ip_mapping_chain, shell_arg(mapping.virtualIp), shell_arg(address))
++                  os.execute(del_rule)
++                  local add_rule = string.format("iptables -t nat -A %s -d %s -j DNAT --to-destination %s", sdwan_ip_mapping_chain, shell_arg(mapping.virtualIp), shell_arg(client.ip))
++                  os.execute(add_rule)
++                end
++              else
++                local add_rule = string.format("iptables -t nat -A %s -d %s -j DNAT --to-destination %s", sdwan_ip_mapping_chain, shell_arg(mapping.virtualIp), shell_arg(client.ip))
+                 os.execute(add_rule)
+               end
+-            else
+-              local add_rule = string.format("iptables -t nat -A %s -d %s -j DNAT --to-destination %s", sdwan_ip_mapping_chain, mapping.virtualIp, client.ip)
+-              os.execute(add_rule)
+             end
+           end
+         end

@@ -1,0 +1,516 @@
+PROGRAM: gl_nas_sys
+MARKERS: [Not find token, token persist write failed, token already exist, add token (load), /dev/urandom, Auth OK, set samba pwd, GL_NAS_USER_LOGIN, get pwd, name = %s, NAS_API_SET_USER_PWD]
+
+===== STRING 00473738 : get pwd, name = %s
+
+
+----- FUNCTION FUN_00412da0 @00412da0  (refers to: get pwd, name = %s
+)
+
+void FUN_00412da0(undefined8 param_1,long param_2)
+
+{
+  int iVar1;
+  undefined8 uVar2;
+  undefined8 local_c8 [4];
+  char local_a8 [32];
+  undefined8 local_88;
+  undefined8 uStack_80;
+  undefined8 local_78;
+  undefined8 uStack_70;
+  undefined8 local_68;
+  undefined8 uStack_60;
+  undefined8 local_58;
+  undefined8 uStack_50;
+  undefined8 local_48;
+  undefined8 uStack_40;
+  undefined8 local_38;
+  undefined8 uStack_30;
+  undefined8 local_28;
+  undefined8 uStack_20;
+  undefined8 local_18;
+  undefined8 uStack_10;
+  long local_8;
+  
+  local_8 = __stack_chk_guard;
+  local_a8[0] = '\0';
+  local_a8[1] = '\0';
+  local_a8[2] = '\0';
+  local_a8[3] = '\0';
+  local_a8[4] = '\0';
+  local_a8[5] = '\0';
+  local_a8[6] = '\0';
+  local_a8[7] = '\0';
+  local_a8[8] = '\0';
+  local_a8[9] = '\0';
+  local_a8[10] = '\0';
+  local_a8[0xb] = '\0';
+  local_a8[0xc] = '\0';
+  local_a8[0xd] = '\0';
+  local_a8[0xe] = '\0';
+  local_a8[0xf] = '\0';
+  local_a8[0x10] = '\0';
+  local_a8[0x11] = '\0';
+  local_a8[0x12] = '\0';
+  local_a8[0x13] = '\0';
+  local_a8[0x14] = '\0';
+  local_a8[0x15] = '\0';
+  local_a8[0x16] = '\0';
+  local_a8[0x17] = '\0';
+  local_a8[0x18] = '\0';
+  local_a8[0x19] = '\0';
+  local_a8[0x1a] = '\0';
+  local_a8[0x1b] = '\0';
+  local_a8[0x1c] = '\0';
+  local_a8[0x1d] = '\0';
+  local_a8[0x1e] = '\0';
+  local_a8[0x1f] = '\0';
+  local_88 = 0;
+  uStack_80 = 0;
+  local_78 = 0;
+  uStack_70 = 0;
+  local_68 = 0;
+  uStack_60 = 0;
+  local_58 = 0;
+  uStack_50 = 0;
+  local_48 = 0;
+  uStack_40 = 0;
+  local_38 = 0;
+  uStack_30 = 0;
+  local_28 = 0;
+  uStack_20 = 0;
+  local_18 = 0;
+  uStack_10 = 0;
+  uVar2 = FUN_00443f50(*(undefined4 *)(param_2 + 0xfc));
+  FUN_00425480(1,"gl-nas-sys/cmd_ope.c",0xae3,"====== CMD = %s ======\n",uVar2);
+  FUN_00409ed0(local_c8);
+  iVar1 = FUN_0040f800(param_2,&LAB_00473448,local_c8,0);
+  if (iVar1 == 0) {
+    FUN_00425480(1,"gl-nas-sys/cmd_ope.c",0xaee,"get pwd, name = %s\n",local_c8[0]);
+    iVar1 = thunk_FUN_004214a0(local_c8[0],local_a8,0x20);
+    if (iVar1 == 0) {
+      snprintf((char *)&local_88,0x80,"\"pwd\":\"%s\"",local_a8);
+      FUN_0040f990(param_2,0,&local_88);
+    }
+    else if (iVar1 == 1) {
+      FUN_0040f990(param_2,4,0);
+    }
+  }
+  else {
+    FUN_0040f990(param_2,2,0);
+  }
+  FUN_00409fd0(local_c8);
+  *(undefined4 *)(param_2 + 0x70) = 1;
+  if (local_8 != __stack_chk_guard) {
+                    /* WARNING: Subroutine does not return */
+    __stack_chk_fail(2);
+  }
+  return;
+}
+
+
+
+===== STRING 00479890 : GL_NAS_USER_LOGIN
+
+===== STRING 00479f00 : NAS_API_SET_USER_PWD
+
+===== STRING 0047ae50 : /GL_NAS_USER_LOGIN
+
+===== STRING 0047f530 : Not find token
+
+
+----- FUNCTION FUN_00466f40 @00466f40  (refers to: Not find token
+)
+
+long FUN_00466f40(long param_1,undefined8 param_2)
+
+{
+  long lVar1;
+  long lVar2;
+  int iVar3;
+  long *plVar4;
+  
+  lVar1 = *(long *)(param_1 + 8);
+  lVar2 = *(long *)(*(long *)(param_1 + 8) + 8);
+  while ((param_1 != lVar1 && (plVar4 = (long *)FUN_004441a0(lVar1), plVar4 != (long *)0x0))) {
+    iVar3 = FUN_0046ee70(*plVar4 + 0x20,param_2);
+    if (iVar3 == 0) {
+      return *plVar4;
+    }
+    lVar1 = lVar2;
+    lVar2 = *(long *)(lVar2 + 8);
+  }
+  FUN_00425480(2,"gl-nas-sys/token.c",0xb2,"Not find token\n");
+  return 0;
+}
+
+
+
+===== STRING 0047f580 : token already exist
+
+
+----- FUNCTION FUN_004670e0 @004670e0  (refers to: token already exist
+)
+
+void FUN_004670e0(undefined8 param_1,char *param_2,undefined4 param_3,char *param_4)
+
+{
+  int iVar1;
+  long lVar2;
+  undefined8 *__ptr;
+  char *__dest;
+  time_t tVar3;
+  FILE *__s;
+  size_t sVar4;
+  undefined8 uVar5;
+  char acStack_108 [256];
+  long local_8;
+  
+  local_8 = __stack_chk_guard;
+  memset(acStack_108,0,0x100);
+  lVar2 = FUN_00466f40(param_1,param_2);
+  if (lVar2 == 0) {
+    uVar5 = 1;
+    __ptr = malloc(0x20);
+    if (__ptr != (undefined8 *)0x0) {
+      __dest = (char *)FUN_00466ed0();
+      if (__dest != (char *)0x0) {
+        strncpy(__dest,param_4,0x1f);
+        strncpy(__dest + 0x20,param_2,0x7f);
+        *(undefined4 *)(__dest + 0xa8) = param_3;
+        tVar3 = time((time_t *)0x0);
+        *__ptr = __dest;
+        *(time_t *)(__dest + 0xa0) = tVar3;
+        snprintf(acStack_108,0x100,"%s/%s","/tmp/gl_nas//token",__dest + 0x20);
+        __s = fopen(acStack_108,"w");
+        if (__s != (FILE *)0x0) {
+          sVar4 = fwrite(__dest,0xb0,1,__s);
+          iVar1 = fclose(__s);
+          if (iVar1 == 0 && sVar4 == 1) {
+            uVar5 = 0;
+            FUN_004440f0(__ptr + 1,param_1,__ptr);
+          }
+          else {
+            FUN_00425480(3,"gl-nas-sys/token.c",0x111,"token persist write failed\n");
+            unlink(acStack_108);
+            free(__dest);
+            free(__ptr);
+          }
+          goto LAB_0046715c;
+        }
+        FUN_00425480(3,"gl-nas-sys/token.c",0x10a,"token persist open failed\n");
+        free(__dest);
+      }
+      free(__ptr);
+    }
+  }
+  else {
+    uVar5 = 0;
+    FUN_00425480(2,"gl-nas-sys/token.c",0xef,"token already exist\n");
+  }
+LAB_0046715c:
+  if (local_8 != __stack_chk_guard) {
+                    /* WARNING: Subroutine does not return */
+    __stack_chk_fail(uVar5);
+  }
+  return;
+}
+
+
+
+===== STRING 0047f5d0 : token persist write failed
+
+  -> already dumped FUN_004670e0
+
+===== STRING 0047f618 : add token (load)
+
+
+----- FUNCTION FUN_00467470 @00467470  (refers to: add token (load)
+)
+
+void FUN_00467470(undefined8 param_1,char *param_2)
+
+{
+  int __fd;
+  undefined8 *__ptr;
+  char *__dest;
+  undefined8 uVar1;
+  char local_b8 [168];
+  undefined8 local_10;
+  long local_8;
+  
+  local_8 = __stack_chk_guard;
+  uVar1 = 1;
+  __ptr = malloc(0x20);
+  if (__ptr != (undefined8 *)0x0) {
+    __dest = (char *)FUN_00466ed0();
+    if (__dest != (char *)0x0) {
+      local_b8[0] = '\0';
+      local_b8[1] = '\0';
+      local_b8[2] = '\0';
+      local_b8[3] = '\0';
+      local_b8[4] = '\0';
+      local_b8[5] = '\0';
+      local_b8[6] = '\0';
+      local_b8[7] = '\0';
+      local_b8[8] = '\0';
+      local_b8[9] = '\0';
+      local_b8[10] = '\0';
+      local_b8[0xb] = '\0';
+      local_b8[0xc] = '\0';
+      local_b8[0xd] = '\0';
+      local_b8[0xe] = '\0';
+      local_b8[0xf] = '\0';
+      local_b8[0x10] = '\0';
+      local_b8[0x11] = '\0';
+      local_b8[0x12] = '\0';
+      local_b8[0x13] = '\0';
+      local_b8[0x14] = '\0';
+      local_b8[0x15] = '\0';
+      local_b8[0x16] = '\0';
+      local_b8[0x17] = '\0';
+      local_b8[0x18] = '\0';
+      local_b8[0x19] = '\0';
+      local_b8[0x1a] = '\0';
+      local_b8[0x1b] = '\0';
+      local_b8[0x1c] = '\0';
+      local_b8[0x1d] = '\0';
+      local_b8[0x1e] = '\0';
+      local_b8[0x1f] = '\0';
+      local_b8[0x20] = '\0';
+      local_b8[0x21] = '\0';
+      local_b8[0x22] = '\0';
+      local_b8[0x23] = '\0';
+      local_b8[0x24] = '\0';
+      local_b8[0x25] = '\0';
+      local_b8[0x26] = '\0';
+      local_b8[0x27] = '\0';
+      local_b8[0x28] = '\0';
+      local_b8[0x29] = '\0';
+      local_b8[0x2a] = '\0';
+      local_b8[0x2b] = '\0';
+      local_b8[0x2c] = '\0';
+      local_b8[0x2d] = '\0';
+      local_b8[0x2e] = '\0';
+      local_b8[0x2f] = '\0';
+      local_b8[0x30] = '\0';
+      local_b8[0x31] = '\0';
+      local_b8[0x32] = '\0';
+      local_b8[0x33] = '\0';
+      local_b8[0x34] = '\0';
+      local_b8[0x35] = '\0';
+      local_b8[0x36] = '\0';
+      local_b8[0x37] = '\0';
+      local_b8[0x38] = '\0';
+      local_b8[0x39] = '\0';
+      local_b8[0x3a] = '\0';
+      local_b8[0x3b] = '\0';
+      local_b8[0x3c] = '\0';
+      local_b8[0x3d] = '\0';
+      local_b8[0x3e] = '\0';
+      local_b8[0x3f] = '\0';
+      local_b8[0x40] = '\0';
+      local_b8[0x41] = '\0';
+      local_b8[0x42] = '\0';
+      local_b8[0x43] = '\0';
+      local_b8[0x44] = '\0';
+      local_b8[0x45] = '\0';
+      local_b8[0x46] = '\0';
+      local_b8[0x47] = '\0';
+      local_b8[0x48] = '\0';
+      local_b8[0x49] = '\0';
+      local_b8[0x4a] = '\0';
+      local_b8[0x4b] = '\0';
+      local_b8[0x4c] = '\0';
+      local_b8[0x4d] = '\0';
+      local_b8[0x4e] = '\0';
+      local_b8[0x4f] = '\0';
+      local_b8[0x50] = '\0';
+      local_b8[0x51] = '\0';
+      local_b8[0x52] = '\0';
+      local_b8[0x53] = '\0';
+      local_b8[0x54] = '\0';
+      local_b8[0x55] = '\0';
+      local_b8[0x56] = '\0';
+      local_b8[0x57] = '\0';
+      local_b8[0x58] = '\0';
+      local_b8[0x59] = '\0';
+      local_b8[0x5a] = '\0';
+      local_b8[0x5b] = '\0';
+      local_b8[0x5c] = '\0';
+      local_b8[0x5d] = '\0';
+      local_b8[0x5e] = '\0';
+      local_b8[0x5f] = '\0';
+      local_b8[0x60] = '\0';
+      local_b8[0x61] = '\0';
+      local_b8[0x62] = '\0';
+      local_b8[99] = '\0';
+      local_b8[100] = '\0';
+      local_b8[0x65] = '\0';
+      local_b8[0x66] = '\0';
+      local_b8[0x67] = '\0';
+      local_b8[0x68] = '\0';
+      local_b8[0x69] = '\0';
+      local_b8[0x6a] = '\0';
+      local_b8[0x6b] = '\0';
+      local_b8[0x6c] = '\0';
+      local_b8[0x6d] = '\0';
+      local_b8[0x6e] = '\0';
+      local_b8[0x6f] = '\0';
+      local_b8[0x70] = '\0';
+      local_b8[0x71] = '\0';
+      local_b8[0x72] = '\0';
+      local_b8[0x73] = '\0';
+      local_b8[0x74] = '\0';
+      local_b8[0x75] = '\0';
+      local_b8[0x76] = '\0';
+      local_b8[0x77] = '\0';
+      local_b8[0x78] = '\0';
+      local_b8[0x79] = '\0';
+      local_b8[0x7a] = '\0';
+      local_b8[0x7b] = '\0';
+      local_b8[0x7c] = '\0';
+      local_b8[0x7d] = '\0';
+      local_b8[0x7e] = '\0';
+      local_b8[0x7f] = '\0';
+      local_b8[0x80] = '\0';
+      local_b8[0x81] = '\0';
+      local_b8[0x82] = '\0';
+      local_b8[0x83] = '\0';
+      local_b8[0x84] = '\0';
+      local_b8[0x85] = '\0';
+      local_b8[0x86] = '\0';
+      local_b8[0x87] = '\0';
+      local_b8[0x88] = '\0';
+      local_b8[0x89] = '\0';
+      local_b8[0x8a] = '\0';
+      local_b8[0x8b] = '\0';
+      local_b8[0x8c] = '\0';
+      local_b8[0x8d] = '\0';
+      local_b8[0x8e] = '\0';
+      local_b8[0x8f] = '\0';
+      local_b8[0x90] = '\0';
+      local_b8[0x91] = '\0';
+      local_b8[0x92] = '\0';
+      local_b8[0x93] = '\0';
+      local_b8[0x94] = '\0';
+      local_b8[0x95] = '\0';
+      local_b8[0x96] = '\0';
+      local_b8[0x97] = '\0';
+      local_b8[0x98] = '\0';
+      local_b8[0x99] = '\0';
+      local_b8[0x9a] = '\0';
+      local_b8[0x9b] = '\0';
+      local_b8[0x9c] = '\0';
+      local_b8[0x9d] = '\0';
+      local_b8[0x9e] = '\0';
+      local_b8[0x9f] = '\0';
+      local_b8[0xa0] = '\0';
+      local_b8[0xa1] = '\0';
+      local_b8[0xa2] = '\0';
+      local_b8[0xa3] = '\0';
+      local_b8[0xa4] = '\0';
+      local_b8[0xa5] = '\0';
+      local_b8[0xa6] = '\0';
+      local_b8[0xa7] = '\0';
+      local_10 = 0;
+      __fd = open(param_2,0);
+      if (-1 < __fd) {
+        read(__fd,local_b8,0xb0);
+        close(__fd);
+        strncpy(__dest,local_b8,0x1f);
+        strncpy(__dest + 0x20,local_b8 + 0x20,0x7f);
+        *__ptr = __dest;
+        *(long *)(__dest + 0xa0) = (long)(int)local_10;
+        *(int *)(__dest + 0xa8) = (int)local_10;
+        uVar1 = 0;
+        FUN_00425480(1,"gl-nas-sys/token.c",0x196,"add token (load)\n");
+        FUN_004440f0(__ptr + 1,param_1,__ptr);
+        goto LAB_00467580;
+      }
+      FUN_00425480(4,"gl-nas-sys/token.c",0x185,"token load open failed\n");
+      free(__dest);
+    }
+    free(__ptr);
+  }
+LAB_00467580:
+  if (local_8 != __stack_chk_guard) {
+                    /* WARNING: Subroutine does not return */
+    __stack_chk_fail(uVar1);
+  }
+  return;
+}
+
+
+
+===== STRING 0047f650 : /dev/urandom
+
+----- FUNCTION FUN_00467730 @00467730  (refers to: /dev/urandom)
+
+void FUN_00467730(char *param_1,int param_2,undefined8 param_3)
+
+{
+  int __fd;
+  ssize_t sVar1;
+  undefined8 uVar2;
+  byte *pbVar4;
+  byte *pbVar3;
+  char *__s;
+  byte abStack_18 [16];
+  long local_8;
+  
+  local_8 = __stack_chk_guard;
+  if (param_2 < 0x21) {
+    FUN_00425480(3,"gl-nas-sys/token.c",0x1d1,"token buffer too small: %d\n",param_2);
+    uVar2 = 1;
+  }
+  else {
+    __fd = open("/dev/urandom",0,param_3,0);
+    if (__fd < 0) {
+      FUN_00425480(3,"gl-nas-sys/token.c",0x1db,"open /dev/urandom failed\n");
+      uVar2 = 1;
+    }
+    else {
+      sVar1 = read(__fd,abStack_18,0x10);
+      close(__fd);
+      if (sVar1 == 0x10) {
+        memset(param_1,0,(long)param_2);
+        pbVar4 = abStack_18;
+        __s = param_1;
+        do {
+          pbVar3 = pbVar4 + 1;
+          snprintf(__s,3,"%02x",(ulong)*pbVar4);
+          pbVar4 = pbVar3;
+          __s = __s + 2;
+        } while (pbVar3 != (byte *)&local_8);
+        uVar2 = FUN_004670e0(&DAT_004adc08,param_1,0xb4,param_3);
+        if ((int)uVar2 != 0) {
+          FUN_00425480(3,"gl-nas-sys/token.c",0x1ef,"token manager add failed\n");
+          uVar2 = 1;
+        }
+      }
+      else {
+        FUN_00425480(3,"gl-nas-sys/token.c",0x1e1,"read /dev/urandom short: %zd\n",sVar1);
+        uVar2 = 1;
+      }
+    }
+  }
+  if (local_8 != __stack_chk_guard) {
+                    /* WARNING: Subroutine does not return */
+    __stack_chk_fail(uVar2);
+  }
+  return;
+}
+
+
+
+===== STRING 0047f660 : open /dev/urandom failed
+
+  -> already dumped FUN_00467730
+
+===== STRING 0047f680 : read /dev/urandom short: %zd
+
+  -> already dumped FUN_00467730
+
+
+MARKER STRINGS MATCHED: 11   FUNCTIONS DUMPED: 5
